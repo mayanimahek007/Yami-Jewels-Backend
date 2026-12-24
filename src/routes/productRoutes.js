@@ -3,6 +3,7 @@ const productController = require('../controllers/productController');
 const authMiddleware = require('../middlewares/authMiddleware');
 const productValidation = require('../middlewares/productValidationMiddleware');
 const fileUploadMiddleware = require('../middlewares/publicFileUploadMiddleware');
+const metalPricingController = require('../controllers/metalPricingController');
 
 const router = express.Router();
 
@@ -27,6 +28,9 @@ router.delete('/wishlist/:productId', productController.removeFromWishlist);
 const adminRouter = express.Router();
 router.use('/admin', adminRouter);
 adminRouter.use(authMiddleware.restrictTo('admin'));
+
+adminRouter.get('/metal-pricing', metalPricingController.get);
+adminRouter.put('/metal-pricing', metalPricingController.update);
 
 adminRouter.post('/', fileUploadMiddleware.uploadProductFiles, productValidation.validateProductCreate, productController.createProduct);
 adminRouter.patch('/:id', fileUploadMiddleware.uploadProductFiles, productValidation.validateProductUpdate, productController.updateProduct);

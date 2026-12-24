@@ -1,6 +1,8 @@
 const Product = require('../models/productModel');
 const Wishlist = require('../models/wishlistModel');
 const { AppError } = require('../utils/errorHandler');
+const MetalPricing = require('../models/metalPricingModel');
+const { calculateProductPrice } = require('../utils/jewelryPricing');
 
 const toBoolean = (value) => value === true || value === 'true' || value === 'on';
 const toNumberOrUndefined = (value) => {
@@ -111,7 +113,17 @@ const buildProductPayload = (body, currentProduct = null) => {
       body.externalVideoUrl,
       body.existingVideoUrl
     ) ?? (body.existingVideoUrl === '' ? '' : undefined),
-    description: body.description
+    description: body.description,
+    pricingEnabled: toBoolean(body.pricingEnabled),
+    metalName: body.metalName,
+    karat: body.karat,
+    jewelleryType: body.jewelleryType,
+    netWeight: toNumberOrUndefined(body.netWeight),
+    referenceNetWeight14K: toNumberOrUndefined(body.referenceNetWeight14K),
+    metalPercentage: toNumberOrUndefined(body.metalPercentage),
+    centerDiamondPrice: toNumberOrUndefined(body.centerDiamondPrice),
+    sideDiamondPrice: toNumberOrUndefined(body.sideDiamondPrice),
+    otherCharges: toNumberOrUndefined(body.otherCharges)
   };
 
   const keptImages = body.existingImages
@@ -133,7 +145,9 @@ const buildProductPayload = (body, currentProduct = null) => {
 exports.createProduct = async (req, res, next) => {
   try {
     // Create new product
-    const newProduct = await Product.create(buildProductPayload(req.body));
+    const payload = buildProductPayload(req.body);
+    if (payload.pricingEnabled) calculateProductPrice(payload, await MetalPricing.findOne({ key: 'default' }) || { metals: [], goldLabour: {}, platinumLabour: {} });
+    const newProduct = await Product.create(payload);
 
     res.status(201).json({
       status: 'success',
@@ -427,7 +441,9 @@ exports.updateProduct = async (req, res, next) => {
       return next(new AppError('No product found with that ID', 404));
     }
 
-    const product = await Product.findByIdAndUpdate(req.params.id, buildProductPayload(req.body, currentProduct), {
+    const payload = buildProductPayload(req.body, currentProduct);
+    if (payload.pricingEnabled) calculateProductPrice(payload, await MetalPricing.findOne({ key: 'default' }) || { metals: [], goldLabour: {}, platinumLabour: {} });
+    const product = await Product.findByIdAndUpdate(req.params.id, payload, {
       new: true,
       runValidators: true
     });

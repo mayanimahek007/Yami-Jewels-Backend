@@ -1,0 +1,54 @@
+const getMetalRate = (settings, metalName, karat) => {
+  const normalized = `${metalName || 'Gold'} ${karat || ''}`.trim().toLowerCase();
+  const match = settings.metals.find((metal) => metal.name.toLowerCase() === normalized)
+    || settings.metals.find((metal) => metal.name.toLowerCase() === String(metalName || '').toLowerCase());
+  return Number(match?.pricePerGram || 0);
+};
+
+const getLabour = (settings, metalName, jewelleryType, netWeight) => {
+  if (String(metalName || '').toLowerCase().includes('silver')) return 0;
+  const group = String(metalName || '').toLowerCase().includes('platinum') ? settings.platinumLabour : settings.goldLabour;
+  const kind = ['bracelet', 'necklace'].includes(String(jewelleryType || '').toLowerCase()) ? 'braceletNecklace' : 'ringPendantEarring';
+  return netWeight < 2 ? Number(group?.minimum || 0) : netWeight * Number(group?.[kind] || 0);
+};
+
+const netWeightFactors = { '9K': 11.6 / 13.4, '10K': 11.8 / 13.4, '14K': 1, '18K': 15.8 / 13.4, '925': 10.6 / 13.4, PT950: 22 / 13.4 };
+const calculateMetalNetWeight = (referenceWeight, metalName, karat, settings) => {
+  const combinedName = `${metalName || 'Gold'} ${karat || '14K'}`.trim().toLowerCase();
+  const configured = settings.metals.find((metal) => metal.name.toLowerCase() === combinedName);
+  const factor = configured?.netWeightFactorFrom14K ?? netWeightFactors[String(karat || '14K').toUpperCase()];
+  return Number(referenceWeight || 0) * (factor ?? 1);
+};
+
+const calculateProductPrice = (product, settings) => {
+  if (!product.pricingEnabled) return product;
+  const referenceWeight = Number(product.referenceNetWeight14K ?? product.netWeight ?? 0);
+  const netWeight = calculateMetalNetWeight(referenceWeight, product.metalName, product.karat, settings);
+  const metalPercentage = Number(product.metalPercentage ?? 100);
+  const metalCost = netWeight * getMetalRate(settings, product.metalName, product.karat);
+  const labour = getLabour(settings, product.metalName, product.jewelleryType, netWeight);
+  const total = metalCost + Number(product.centerDiamondPrice || 0) + Number(product.sideDiamondPrice || 0) + labour + Number(product.otherCharges || 0);
+  product.regularPrice = Math.round(total * 100) / 100;
+  const discount = Number(product.discount || 0);
+  product.salePrice = discount > 0 ? Math.round(total * (1 - discount / 100) * 100) / 100 : product.regularPrice;
+  product.referenceNetWeight14K = referenceWeight;
+  product.netWeight = Math.round(netWeight * 10000) / 10000;
+  product.fineWeight = Math.round(netWeight * metalPercentage / 100 * 10000) / 10000;
+  if (Array.isArray(product.metalVariations)) {
+    product.metalVariations.forEach((variation) => {
+      const variationName = variation.type || product.metalName;
+      const variationKarat = variation.karat || product.karat;
+      const variationNetWeight = calculateMetalNetWeight(referenceWeight, variationName, variationKarat, settings);
+      const variationMetalCost = variationNetWeight * getMetalRate(settings, variationName, variationKarat);
+      const variationLabour = getLabour(settings, variationName, product.jewelleryType, variationNetWeight);
+      const variationTotal = variationMetalCost + Number(product.centerDiamondPrice || 0) + Number(product.sideDiamondPrice || 0) + variationLabour + Number(product.otherCharges || 0);
+      variation.regularPrice = Math.round(variationTotal * 100) / 100;
+      variation.salePrice = discount > 0 ? Math.round(variationTotal * (1 - discount / 100) * 100) / 100 : variation.regularPrice;
+      variation.netWeight = Math.round(variationNetWeight * 10000) / 10000;
+      variation.fineWeight = Math.round(variationNetWeight * metalPercentage / 100 * 10000) / 10000;
+    });
+  }
+  return product;
+};
+
+module.exports = { calculateProductPrice };

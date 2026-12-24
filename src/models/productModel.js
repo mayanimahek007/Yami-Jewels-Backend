@@ -44,6 +44,17 @@ const productSchema = new mongoose.Schema({
   salePrice: {
     type: Number
   },
+  pricingEnabled: { type: Boolean, default: false },
+  metalName: { type: String, default: 'Gold' },
+  karat: { type: String, default: '18K' },
+  jewelleryType: { type: String, default: 'ring' },
+  netWeight: { type: Number, default: 0 },
+  referenceNetWeight14K: { type: Number, default: 0 },
+  metalPercentage: { type: Number, default: 100 },
+  fineWeight: { type: Number, default: 0 },
+  centerDiamondPrice: { type: Number, default: 0 },
+  sideDiamondPrice: { type: Number, default: 0 },
+  otherCharges: { type: Number, default: 0 },
   metalVariations: [{
     type: {
       type: String,
@@ -57,6 +68,8 @@ const productSchema = new mongoose.Schema({
     salePrice: {
       type: Number
     },
+    fineWeight: { type: Number, default: 0 },
+    netWeight: { type: Number, default: 0 },
     additionalInfo: String,
     images: [{
       url: {
