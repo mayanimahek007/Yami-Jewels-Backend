@@ -44,6 +44,7 @@ const productSchema = new mongoose.Schema({
   salePrice: {
     type: Number
   },
+  manualSalePrice: { type: Number, default: 0 },
   pricingEnabled: { type: Boolean, default: false },
   metalName: { type: String, default: 'Gold' },
   karat: { type: String, default: '18K' },

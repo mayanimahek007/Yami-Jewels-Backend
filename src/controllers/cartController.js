@@ -1,8 +1,10 @@
 const Cart = require('../models/cartModel');
 const Product = require('../models/productModel');
+const MetalPricing = require('../models/metalPricingModel');
+const { getPriceBreakdown } = require('../utils/jewelryPricing');
 const { AppError } = require('../utils/errorHandler');
 
-const getItemPrice = (product, selectedMetalVariation) => {
+const getItemPrice = (product, selectedMetalVariation, pricingSettings = null) => {
   let itemPrice = product.salePrice || product.regularPrice;
 
   if (selectedMetalVariation && product.metalVariations) {
@@ -13,7 +15,14 @@ const getItemPrice = (product, selectedMetalVariation) => {
     );
 
     if (variation) {
-      itemPrice = variation.salePrice || variation.regularPrice || product.salePrice || product.regularPrice;
+      return variation.salePrice || variation.regularPrice || itemPrice;
+    }
+  }
+
+  if (product.pricingEnabled && selectedMetalVariation && pricingSettings) {
+    const breakdown = getPriceBreakdown(product, pricingSettings, selectedMetalVariation);
+    if (breakdown && breakdown.finalPrice > 0) {
+      return breakdown.finalPrice;
     }
   }
 
@@ -36,9 +45,11 @@ const getCart = async (req, res) => {
     }
 
     let priceChanged = false;
+    const needsPricing = cart.items.some((item) => item.product?.pricingEnabled);
+    const pricingSettings = needsPricing ? await MetalPricing.findOne({ key: 'default' }) : null;
     cart.items.forEach((item) => {
       if (item.product) {
-        const currentPrice = getItemPrice(item.product, item.selectedMetalVariation);
+        const currentPrice = getItemPrice(item.product, item.selectedMetalVariation, pricingSettings);
         if (currentPrice && item.price !== currentPrice) {
           item.price = currentPrice;
           priceChanged = true;
@@ -90,7 +101,10 @@ const addToCart = async (req, res) => {
     }
 
     // Calculate price based on exact metal variation or default
-    let itemPrice = getItemPrice(product, selectedMetalVariation);
+    const pricingSettings = product.pricingEnabled
+      ? await MetalPricing.findOne({ key: 'default' })
+      : null;
+    let itemPrice = getItemPrice(product, selectedMetalVariation, pricingSettings);
     if (!itemPrice) {
       return res.status(400).json({
         status: 'error',

@@ -2,7 +2,7 @@ const Product = require('../models/productModel');
 const Wishlist = require('../models/wishlistModel');
 const { AppError } = require('../utils/errorHandler');
 const MetalPricing = require('../models/metalPricingModel');
-const { calculateProductPrice } = require('../utils/jewelryPricing');
+const { calculateProductPrice, getPriceBreakdown } = require('../utils/jewelryPricing');
 
 const toBoolean = (value) => value === true || value === 'true' || value === 'on';
 const toNumberOrUndefined = (value) => {
@@ -23,6 +23,23 @@ const parseExistingImages = (existingImages) => {
 };
 
 const isHttpUrl = (value) => typeof value === 'string' && /^https?:\/\//i.test(value.trim());
+
+const attachPriceBreakdowns = async (productObj) => {
+  if (!productObj.pricingEnabled) return productObj;
+  const settings = await MetalPricing.findOne({ key: 'default' });
+  if (!settings) return productObj;
+  productObj.priceBreakdown = getPriceBreakdown(productObj, settings);
+  productObj.pricingSettings = {
+    metals: settings.metals,
+    goldLabour: settings.goldLabour,
+    platinumLabour: settings.platinumLabour
+  };
+  productObj.metalVariations = (productObj.metalVariations || []).map((variation) => ({
+    ...variation,
+    priceBreakdown: getPriceBreakdown(productObj, settings, variation)
+  }));
+  return productObj;
+};
 
 const parseMediaUrlList = (value) => {
   if (!value) return [];
@@ -100,6 +117,9 @@ const buildProductPayload = (body, currentProduct = null) => {
     stock: toNumberOrUndefined(body.stock),
     regularPrice: toNumberOrUndefined(body.regularPrice),
     salePrice: toNumberOrUndefined(body.salePrice),
+    manualSalePrice: toBoolean(body.pricingEnabled)
+      ? (Number(body.manualSalePrice ?? body.salePrice) || 0)
+      : toNumberOrUndefined(body.manualSalePrice),
     discount: toNumberOrUndefined(body.discount) || 0,
     bestSeller: toBoolean(body.bestSeller),
     topProduct: toBoolean(body.topProduct),
@@ -406,7 +426,7 @@ exports.getProduct = async (req, res, next) => {
         product: product._id
       });
 
-      const productObj = product.toObject();
+      const productObj = await attachPriceBreakdowns(product.toObject());
       productObj.isWishlisted = !!wishlistItem;
       productObj.reviews = reviews;
 
@@ -418,7 +438,7 @@ exports.getProduct = async (req, res, next) => {
       });
     }
 
-    const productObj = product.toObject();
+    const productObj = await attachPriceBreakdowns(product.toObject());
     productObj.reviews = reviews;
 
     res.status(200).json({
