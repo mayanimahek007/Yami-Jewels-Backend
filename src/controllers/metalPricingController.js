@@ -38,8 +38,8 @@ exports.update = async (req, res, next) => {
     const baseRate = Number(metals.find((item) => /gold\s*24k|24k\s*gold/i.test(item.name))?.pricePerGram || 0);
     const normalizedMetals = metals.map((item) => {
       const metalPercentage = Number(item.metalPercentage ?? defaultMetalPercentage(item.name));
-      const isSilver = /silver/i.test(item.name);
-      return { ...item, metalPercentage, pricePerGram: isSilver ? Number(item.pricePerGram) : Math.round(baseRate * metalPercentage) / 100 };
+      const isManual = /silver|platinum/i.test(item.name);
+      return { ...item, metalPercentage, pricePerGram: isManual ? Number(item.pricePerGram) : Math.round(baseRate * metalPercentage) / 100 };
     });
     const settings = await MetalPricing.findOneAndUpdate({ key: 'default' }, { $set: { metals: normalizedMetals, goldLabour, platinumLabour, labourDefaultsApplied: true } }, { upsert: true, new: true, runValidators: true });
     const products = await Product.find({ pricingEnabled: true });
