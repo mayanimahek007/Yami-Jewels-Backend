@@ -1,7 +1,9 @@
 const getMetalRate = (settings, metalName, karat) => {
+  const normalizedName = String(metalName || 'Gold').trim().toLowerCase();
   const normalized = `${metalName || 'Gold'} ${karat || ''}`.trim().toLowerCase();
   const match = settings.metals.find((metal) => metal.name.toLowerCase() === normalized)
-    || settings.metals.find((metal) => metal.name.toLowerCase() === String(metalName || '').toLowerCase());
+    || settings.metals.find((metal) => metal.name.toLowerCase() === normalizedName)
+    || settings.metals.find((metal) => metal.name.toLowerCase().startsWith(normalizedName));
   return Number(match?.pricePerGram || 0);
 };
 
@@ -14,9 +16,14 @@ const getLabour = (settings, metalName, jewelleryType, netWeight) => {
 
 const netWeightFactors = { '9K': 0.586, '10K': 0.596, '14K': 0.673, '18K': 0.798, '24K': 1, '925': 0.536, PT950: 1.111 };
 const calculateMetalNetWeight = (referenceWeight, metalName, karat, settings) => {
-  const combinedName = `${metalName || 'Gold'} ${karat || '14K'}`.trim().toLowerCase();
-  const configured = settings.metals.find((metal) => metal.name.toLowerCase() === combinedName);
-  const factor = configured?.netWeightFactorFrom14K ?? netWeightFactors[String(karat || '14K').toUpperCase()];
+  const normalizedMetal = String(metalName || 'Gold').trim().toLowerCase();
+  const effectiveKarat = karat || (normalizedMetal.includes('platinum') ? 'PT950' : normalizedMetal.includes('silver') ? '925' : '14K');
+  const combinedName = `${metalName || 'Gold'} ${effectiveKarat}`.trim().toLowerCase();
+  const configured = settings.metals.find((metal) => metal.name.toLowerCase() === combinedName)
+    || (normalizedMetal.includes('platinum') || normalizedMetal.includes('silver')
+      ? settings.metals.find((metal) => metal.name.toLowerCase().startsWith(normalizedMetal))
+      : null);
+  const factor = configured?.netWeightFactorFrom14K ?? netWeightFactors[String(effectiveKarat).toUpperCase()];
   return Number(referenceWeight || 0) * (factor ?? 1);
 };
 
