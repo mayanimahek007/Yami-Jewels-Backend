@@ -138,9 +138,12 @@ const buildProductPayload = (body, currentProduct = null) => {
     metalName: body.metalName,
     karat: body.karat,
     jewelleryType: body.jewelleryType,
+    grossWeight: toNumberOrUndefined(body.grossWeight),
     netWeight: toNumberOrUndefined(body.netWeight),
     referenceNetWeight14K: toNumberOrUndefined(body.referenceNetWeight14K),
     metalPercentage: toNumberOrUndefined(body.metalPercentage),
+    centerDiamondWeight: toNumberOrUndefined(body.centerDiamondWeight),
+    sideDiamondWeight: toNumberOrUndefined(body.sideDiamondWeight),
     centerDiamondPrice: toNumberOrUndefined(body.centerDiamondPrice),
     sideDiamondPrice: toNumberOrUndefined(body.sideDiamondPrice),
     otherCharges: toNumberOrUndefined(body.otherCharges)
