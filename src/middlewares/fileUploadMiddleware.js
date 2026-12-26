@@ -103,7 +103,17 @@ const processProductFiles = (req, res, next) => {
   }
 
   // Process metal variations
-  if (req.body['metalVariations[0][type]']) {
+  if (req.body.metalVariationsJson) {
+    try {
+      const parsed = JSON.parse(req.body.metalVariationsJson);
+      if (Array.isArray(parsed)) {
+        req.body.metalVariations = parsed;
+      }
+    } catch (e) {
+      // ignore invalid JSON and fall back to indexed fields
+    }
+    delete req.body.metalVariationsJson;
+  } else if (req.body['metalVariations[0][type]']) {
     const metalVariations = [];
     let index = 0;
     
@@ -129,7 +139,7 @@ const processProductFiles = (req, res, next) => {
 const uploadProductFiles = (req, res, next) => {
   const upload = multer({
     storage: multer.memoryStorage(), // Use memory storage initially
-    limits: { fileSize: 50 * 1024 * 1024 } // 50MB total limit
+    limits: { fileSize: 50 * 1024 * 1024, fields: 5000, fieldSize: 10 * 1024 * 1024 } // 50MB file limit, generous field limits
   }).fields([
     { name: 'images', maxCount: 10 },
     { name: 'videoUrl', maxCount: 1 }
