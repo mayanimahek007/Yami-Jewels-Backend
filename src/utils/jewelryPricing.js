@@ -12,7 +12,7 @@ const getLabour = (settings, metalName, jewelleryType, netWeight) => {
   return netWeight < 2 ? Number(group?.minimum || 0) : netWeight * Number(group?.[kind] || 0);
 };
 
-const netWeightFactors = { '9K': 11.6 / 13.4, '10K': 11.8 / 13.4, '14K': 1, '18K': 15.8 / 13.4, '925': 10.6 / 13.4, PT950: 22 / 13.4 };
+const netWeightFactors = { '9K': 0.586, '10K': 0.596, '14K': 0.673, '18K': 0.798, '24K': 1, '925': 0.536, PT950: 1.111 };
 const calculateMetalNetWeight = (referenceWeight, metalName, karat, settings) => {
   const combinedName = `${metalName || 'Gold'} ${karat || '14K'}`.trim().toLowerCase();
   const configured = settings.metals.find((metal) => metal.name.toLowerCase() === combinedName);

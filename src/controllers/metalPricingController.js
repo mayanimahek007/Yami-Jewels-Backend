@@ -4,7 +4,7 @@ const { calculateProductPrice } = require('../utils/jewelryPricing');
 
 const defaultMetalPercentage = (name) => {
   const defaults = [
-    [/gold\s*24k|24k\s*gold/i, 100], [/gold\s*22k|22k\s*gold/i, 91.67],
+    [/gold\s*24k|24k\s*gold/i, 100],
     [/gold\s*18k|18k\s*gold/i, 75], [/gold\s*14k|14k\s*gold/i, 58.5],
     [/gold\s*10k|10k\s*gold/i, 41.67], [/gold\s*9k|9k\s*gold/i, 37.5],
     [/platinum\s*pt?950|pt?950\s*platinum/i, 95], [/silver/i, 100]
