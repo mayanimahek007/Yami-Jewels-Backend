@@ -27,11 +27,19 @@ const calculateMetalNetWeight = (referenceWeight, metalName, karat, settings) =>
   return Number(referenceWeight || 0) * (factor ?? 1);
 };
 
+const getEffectiveTotalDiamondWeight = (product) => {
+  const total = Number(product?.totalDiamondWeight || 0);
+  if (total > 0) return total;
+  return Number(product?.centerDiamondWeight || 0) + Number(product?.sideDiamondWeight || 0);
+};
+
 const getPriceBreakdown = (product, settings, variation = null) => {
   const metalName = variation?.type || product.metalName;
   const karat = variation?.karat || product.karat;
   const referenceNetWeight14K = Number(product.referenceNetWeight14K ?? product.netWeight ?? 0);
   const netWeight = calculateMetalNetWeight(referenceNetWeight14K, metalName, karat, settings);
+  const totalDiamondWeight = getEffectiveTotalDiamondWeight(product);
+  const grossWeight = netWeight + totalDiamondWeight * 0.20;
   const metalRatePerGram = getMetalRate(settings, metalName, karat);
   const metalCost = netWeight * metalRatePerGram;
   const labourSettings = String(metalName || '').toLowerCase().includes('silver')
@@ -53,6 +61,8 @@ const getPriceBreakdown = (product, settings, variation = null) => {
     karat,
     referenceNetWeight14K,
     netWeight: Math.round(netWeight * 10000) / 10000,
+    grossWeight: Math.round(grossWeight * 10000) / 10000,
+    totalDiamondWeight,
     metalRatePerGram,
     metalCost: Math.round(metalCost * 100) / 100,
     salePriceAddon,
@@ -83,6 +93,10 @@ const calculateProductPrice = (product, settings) => {
   product.salePrice = discount > 0 ? Math.round(total * (1 - discount / 100) * 100) / 100 : product.regularPrice;
   product.referenceNetWeight14K = referenceWeight;
   product.netWeight = Math.round(netWeight * 10000) / 10000;
+  const totalDiamondWeight = getEffectiveTotalDiamondWeight(product);
+  if (totalDiamondWeight > 0 || netWeight > 0) {
+    product.grossWeight = Math.round((netWeight + totalDiamondWeight * 0.20) * 10000) / 10000;
+  }
   product.fineWeight = Math.round(netWeight * metalPercentage / 100 * 10000) / 10000;
   if (Array.isArray(product.metalVariations)) {
     product.metalVariations.forEach((variation) => {
@@ -95,6 +109,7 @@ const calculateProductPrice = (product, settings) => {
       variation.regularPrice = Math.round(variationTotal * 100) / 100;
       variation.salePrice = discount > 0 ? Math.round(variationTotal * (1 - discount / 100) * 100) / 100 : variation.regularPrice;
       variation.netWeight = Math.round(variationNetWeight * 10000) / 10000;
+      variation.grossWeight = Math.round((variationNetWeight + totalDiamondWeight * 0.20) * 10000) / 10000;
       variation.fineWeight = Math.round(variationNetWeight * metalPercentage / 100 * 10000) / 10000;
     });
   }

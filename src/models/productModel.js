@@ -76,6 +76,7 @@ const productSchema = new mongoose.Schema({
     },
     fineWeight: { type: Number, default: 0 },
     netWeight: { type: Number, default: 0 },
+    grossWeight: { type: Number, default: 0 },
     additionalInfo: String,
     images: [{
       url: {
