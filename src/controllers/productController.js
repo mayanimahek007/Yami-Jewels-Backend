@@ -144,8 +144,10 @@ const buildProductPayload = (body, currentProduct = null) => {
     metalPercentage: toNumberOrUndefined(body.metalPercentage),
     centerDiamondWeight: toNumberOrUndefined(body.centerDiamondWeight),
     sideDiamondWeight: toNumberOrUndefined(body.sideDiamondWeight),
+    totalDiamondWeight: toNumberOrUndefined(body.totalDiamondWeight),
     centerDiamondPrice: toNumberOrUndefined(body.centerDiamondPrice),
     sideDiamondPrice: toNumberOrUndefined(body.sideDiamondPrice),
+    totalDiamondPrice: toNumberOrUndefined(body.totalDiamondPrice),
     otherCharges: toNumberOrUndefined(body.otherCharges)
   };
 

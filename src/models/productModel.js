@@ -56,8 +56,10 @@ const productSchema = new mongoose.Schema({
   fineWeight: { type: Number, default: 0 },
   centerDiamondWeight: { type: Number, default: 0 },
   sideDiamondWeight: { type: Number, default: 0 },
+  totalDiamondWeight: { type: Number, default: 0 },
   centerDiamondPrice: { type: Number, default: 0 },
   sideDiamondPrice: { type: Number, default: 0 },
+  totalDiamondPrice: { type: Number, default: 0 },
   otherCharges: { type: Number, default: 0 },
   metalVariations: [{
     type: {

@@ -43,8 +43,9 @@ const getPriceBreakdown = (product, settings, variation = null) => {
   const salePriceAddon = Number(product.manualSalePrice || 0);
   const centerDiamondPrice = Number(product.centerDiamondPrice || 0);
   const sideDiamondPrice = Number(product.sideDiamondPrice || 0);
+  const totalDiamondPrice = Number(product.totalDiamondPrice || 0);
   const otherCharges = Number(product.otherCharges || 0);
-  const subtotal = salePriceAddon + metalCost + centerDiamondPrice + sideDiamondPrice + labourCharge + otherCharges;
+  const subtotal = salePriceAddon + metalCost + centerDiamondPrice + sideDiamondPrice + totalDiamondPrice + labourCharge + otherCharges;
   const discountPercentage = Number(product.discount || 0);
   const discountAmount = subtotal * discountPercentage / 100;
   return {
@@ -57,6 +58,7 @@ const getPriceBreakdown = (product, settings, variation = null) => {
     salePriceAddon,
     centerDiamondPrice,
     sideDiamondPrice,
+    totalDiamondPrice,
     labourMode: !labourSettings ? 'included' : labourType === 'minimum' ? 'minimum' : 'perGram',
     labourRate,
     labourCharge: Math.round(labourCharge * 100) / 100,
@@ -75,7 +77,7 @@ const calculateProductPrice = (product, settings) => {
   const metalPercentage = Number(product.metalPercentage ?? 100);
   const metalCost = netWeight * getMetalRate(settings, product.metalName, product.karat);
   const labour = getLabour(settings, product.metalName, product.jewelleryType, netWeight);
-  const total = Number(product.manualSalePrice || 0) + metalCost + Number(product.centerDiamondPrice || 0) + Number(product.sideDiamondPrice || 0) + labour + Number(product.otherCharges || 0);
+  const total = Number(product.manualSalePrice || 0) + metalCost + Number(product.centerDiamondPrice || 0) + Number(product.sideDiamondPrice || 0) + Number(product.totalDiamondPrice || 0) + labour + Number(product.otherCharges || 0);
   product.regularPrice = Math.round(total * 100) / 100;
   const discount = Number(product.discount || 0);
   product.salePrice = discount > 0 ? Math.round(total * (1 - discount / 100) * 100) / 100 : product.regularPrice;
@@ -89,7 +91,7 @@ const calculateProductPrice = (product, settings) => {
       const variationNetWeight = calculateMetalNetWeight(referenceWeight, variationName, variationKarat, settings);
       const variationMetalCost = variationNetWeight * getMetalRate(settings, variationName, variationKarat);
       const variationLabour = getLabour(settings, variationName, product.jewelleryType, variationNetWeight);
-      const variationTotal = Number(product.manualSalePrice || 0) + variationMetalCost + Number(product.centerDiamondPrice || 0) + Number(product.sideDiamondPrice || 0) + variationLabour + Number(product.otherCharges || 0);
+      const variationTotal = Number(product.manualSalePrice || 0) + variationMetalCost + Number(product.centerDiamondPrice || 0) + Number(product.sideDiamondPrice || 0) + Number(product.totalDiamondPrice || 0) + variationLabour + Number(product.otherCharges || 0);
       variation.regularPrice = Math.round(variationTotal * 100) / 100;
       variation.salePrice = discount > 0 ? Math.round(variationTotal * (1 - discount / 100) * 100) / 100 : variation.regularPrice;
       variation.netWeight = Math.round(variationNetWeight * 10000) / 10000;
