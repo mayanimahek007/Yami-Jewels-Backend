@@ -197,7 +197,8 @@ exports.getAllProducts = async (req, res, next) => {
     let queryStr = JSON.stringify(queryObj);
     queryStr = queryStr.replace(/\b(gte|gt|lte|lt)\b/g, match => `$${match}`);
 
-    let query = Product.find(JSON.parse(queryStr));
+    const filter = JSON.parse(queryStr);
+    let query = Product.find(filter);
 
     // Sorting
     if (req.query.sort) {
@@ -222,8 +223,14 @@ exports.getAllProducts = async (req, res, next) => {
 
     query = query.skip(skip).limit(limit);
 
-    // Execute query
-    const products = await query;
+    // Only count when a caller explicitly requests a page.
+    const [products, total] = await Promise.all([
+      query,
+      req.query.page ? Product.countDocuments(filter) : undefined
+    ]);
+    const pagination = total === undefined ? undefined : {
+      page, limit, total, totalPages: Math.ceil(total / limit)
+    };
 
     // If user is logged in, check which products are in their wishlist
     if (req.user) {
@@ -240,6 +247,7 @@ exports.getAllProducts = async (req, res, next) => {
       return res.status(200).json({
         status: 'success',
         results: productsWithWishlist.length,
+        pagination,
         data: {
           products: productsWithWishlist
         }
@@ -249,6 +257,7 @@ exports.getAllProducts = async (req, res, next) => {
     res.status(200).json({
       status: 'success',
       results: products.length,
+      pagination,
       data: {
         products
       }
